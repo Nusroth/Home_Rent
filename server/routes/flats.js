@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { q, one } from '../db.js';
-import { wrap, httpError, requireAuth, requireAdmin, need, int, newLoginCode, logActivity, monthKey } from '../lib.js';
+import { isDate, wrap, httpError, requireAuth, requireAdmin, need, int, newLoginCode, logActivity, monthKey, idParam } from '../lib.js';
 
 const r = Router();
+r.param('id', idParam);
 r.use(['/flats', '/tenants'], requireAuth, requireAdmin);
 
 const CHARGES = ['rent', 'maintenance', 'service', 'elevator', 'security', 'society'];
@@ -63,7 +64,8 @@ r.post('/flats/:id/tenant', wrap(async (req, res) => {
   if (f.tenant_id) throw httpError(400, `Flat ${f.name} already has a tenant`);
   if (f.status === 'repair') throw httpError(400, `Flat ${f.name} is under repair`);
   const email = req.body.email ? String(req.body.email).trim().toLowerCase() : null;
-  if (email && await one(`SELECT 1 FROM users WHERE email=$1`, [email])) throw httpError(409, 'That email is already in use');
+  if (email && await one(`SELECT 1 FROM users WHERE email=$1 AND active`, [email])) throw httpError(409, 'That email is already in use');
+  if (req.body.move_in && !isDate(req.body.move_in)) throw httpError(400, 'Move-in date must be a real date');
   const code = await newLoginCode();
   const [u] = await q(`INSERT INTO users (role,name,email,phone,login_code,flat_id,move_in) VALUES ('tenant',$1,$2,$3,$4,$5,$6) RETURNING id,name,login_code`,
     [req.body.name.trim(), email, req.body.phone.trim(), code, f.id, req.body.move_in || new Date().toLocaleDateString('en-CA')]);

@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
   role          TEXT NOT NULL CHECK (role IN ('admin','tenant')),
   name          TEXT NOT NULL,
-  email         TEXT UNIQUE,
+  email         TEXT,
   phone         TEXT,
   password_hash TEXT,
   login_code    TEXT UNIQUE,
@@ -12,6 +12,11 @@ CREATE TABLE IF NOT EXISTS users (
   active        BOOLEAN NOT NULL DEFAULT TRUE,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- an email can be reused once the old account is closed (for example a tenant who moved out)
+CREATE UNIQUE INDEX IF NOT EXISTS users_active_email ON users (email) WHERE active AND email IS NOT NULL;
+
+CREATE SEQUENCE IF NOT EXISTS receipt_seq START 1000;
 
 CREATE TABLE IF NOT EXISTS flats (
   id          SERIAL PRIMARY KEY,

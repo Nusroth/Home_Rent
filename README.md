@@ -50,6 +50,30 @@ Open http://localhost:5173. The first start creates a local database in `.data/`
 
 To start again with fresh demo data, delete the `.data` folder.
 
+## Check that it works
+
+**1. Automatic tests.** Run `npm test`. The tests use a temporary database and run 31 checks that cover:
+- login and permissions, including that a tenant can't open manager pages or another tenant's files and receipts
+- flats, tenants and login codes
+- bill generation, payments and receipts, including that two clicks at the same moment create only one payment
+- uploads, repair requests, notices, expenses and reports
+
+Every line should show ✔ and the summary should say `fail 0`.
+
+**2. Health page.** Open `/api/health` on the live site, for example `https://your-site.vercel.app/api/health`.
+- `"ok": true`, with counts of flats, tenants and bills, means the server and database are working.
+- `"ok": false` lists exactly what is missing, such as `JWT_SECRET` or the database.
+
+**3. Quick manual check (5 minutes).**
+1. Log in as the manager.
+2. Add a flat, then add a tenant to it and note the login code.
+3. On **Billing**, generate the month's bills.
+4. In a private window, log in as that tenant with the code.
+5. As the tenant: pay the bill, open the receipt, report a repair with a photo, and upload a PDF.
+6. Back as the manager: on **Maintenance**, the request and photo appear. Change its status and check that the tenant sees a notice about it.
+
+To register an extra manager locally, use the signup key `hrms-dev`. On Vercel, set your own `ADMIN_SIGNUP_KEY`.
+
 ## Put it online with Vercel
 
 1. **Push this folder to a GitHub repository.**
@@ -65,7 +89,7 @@ To start again with fresh demo data, delete the `.data` folder.
    - `SEED_DEMO`: set to `false` if you want an empty building instead of demo data.
    - `ADMIN_SIGNUP_KEY`: optional. Only set it if other managers should be able to register.
    - `VITE_SHOW_DEMO`: set to `false` to hide the demo logins on the login page.
-5. **Deploy.** The database tables and the first admin account are created on the first request.
+5. **Deploy.** The database tables and the first admin account are created on the first request. Then open `/api/health` to confirm everything is set up.
 
 After that, every `git push` to the main branch deploys a new version automatically.
 
@@ -81,6 +105,7 @@ server/
   lib.js                Auth helpers, JWT, validation
   routes/               auth, flats and tenants, billing, maintenance, notifications, files, reports
   dev.js                Local API server (port 3001)
+tests/api.test.js       Automatic tests (npm test)
 src/
   pages/admin/          Manager pages
   pages/tenant/         Tenant pages

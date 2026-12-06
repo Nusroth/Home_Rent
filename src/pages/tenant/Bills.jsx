@@ -40,7 +40,7 @@ export default function Bills() {
                     <button className="text-[14px] font-medium text-ink-2 hover:text-ink" onClick={() => setOpenId(open ? null : b.id)} aria-expanded={open}>{open ? 'Hide breakdown' : 'Show breakdown'}</button>
                     <span className="ml-auto flex gap-2">
                       {b.status === 'paid' && <Link to={`/receipt/${b.payment_id}`} className="inline-flex h-8 items-center rounded-[10px] px-3 text-[14px] font-medium text-jade hover:bg-jade-soft">Receipt {b.receipt_no}</Link>}
-                      {b.status === 'unpaid' && <Button size="sm" onClick={() => setPaying(b)}>Pay now</Button>}
+                      {b.status !== 'paid' && <Button size="sm" variant={b.status === 'unpaid' ? 'primary' : 'secondary'} onClick={() => setPaying(b)}>{b.status === 'unpaid' ? 'Pay now' : 'Pay online instead'}</Button>}
                     </span>
                   </div>
                   {open && (

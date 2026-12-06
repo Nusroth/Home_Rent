@@ -46,7 +46,7 @@ export default function Notices() {
       <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
         <form onSubmit={send} className="card h-fit space-y-4 p-5 sm:p-6">
           <h2 className="text-[20px] font-bold">New notice</h2>
-          <Field label="Type">
+          <Field label="Type" group>
             <div className="flex flex-wrap gap-2">
               {Object.entries(TYPE).map(([k, [, label]]) => (
                 <button key={k} type="button" onClick={() => pickType(k)} aria-pressed={f.type === k}

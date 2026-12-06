@@ -35,7 +35,7 @@ function RequestSheet({ req, onClose, onSaved }) {
           <div><p className="font-medium">{req.tenant_name}</p><p className="text-ink-2">{req.tenant_phone}</p></div>
           {req.tenant_phone && <a href={`tel:${req.tenant_phone.replace(/\s/g, '')}`} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line px-3 font-medium hover:bg-mist/50"><Phone size={15} aria-hidden="true" />Call</a>}
         </div>
-        <Field label="Status">
+        <Field label="Status" group>
           <div className="grid grid-cols-3 gap-2">
             {COLS.map(([k, l]) => <button key={k} type="button" onClick={() => setStatus(k)} className={cx('h-10 rounded-[10px] border text-[14px] font-medium', status === k ? 'border-jade bg-jade-soft text-jade-dark' : 'border-line bg-surface text-ink-2')} aria-pressed={status === k}>{l}</button>)}
           </div>

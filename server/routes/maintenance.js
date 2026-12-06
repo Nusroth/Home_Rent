@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { q, one } from '../db.js';
 import { saveFile } from './files.js';
-import { wrap, httpError, requireAuth, requireAdmin, requireTenant, need, logActivity } from '../lib.js';
+import { wrap, httpError, requireAuth, requireAdmin, requireTenant, need, logActivity, idParam } from '../lib.js';
 
 const r = Router();
+r.param('id', idParam);
 const STATUS = ['received', 'in_progress', 'done'];
 
 r.get('/maintenance', requireAuth, wrap(async (req, res) => {

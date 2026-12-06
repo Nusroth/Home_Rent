@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { q } from '../db.js';
-import { wrap, httpError, requireAuth, requireAdmin, need, int, monthKey } from '../lib.js';
+import { isDate, wrap, httpError, requireAuth, requireAdmin, need, int, monthKey, idParam } from '../lib.js';
 
 const r = Router();
+r.param('id', idParam);
 r.use(['/summary', '/reports', '/expenses', '/activity'], requireAuth, requireAdmin);
 
 const CATS = ['utilities', 'repairs', 'staff', 'tax', 'other'];
@@ -53,6 +54,7 @@ r.get('/expenses', wrap(async (req, res) => {
 
 r.post('/expenses', wrap(async (req, res) => {
   need(req.body, ['title', 'amount', 'spent_on']);
+  if (!isDate(req.body.spent_on)) throw httpError(400, 'Date must be a real date');
   const amount = int(req.body.amount);
   if (!amount) throw httpError(400, 'Amount must be more than 0');
   const [e] = await q(`INSERT INTO expenses (title,category,amount,spent_on,note) VALUES ($1,$2,$3,$4,$5) RETURNING *`,

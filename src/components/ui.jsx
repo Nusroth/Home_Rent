@@ -22,13 +22,16 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
   );
 }
 
-export function Field({ label, hint, error, children, className }) {
+// Use `group` when the field holds several buttons or inputs instead of one control.
+export function Field({ label, hint, error, children, className, group }) {
+  const Tag = group ? 'div' : 'label';
+  const extra = group ? { role: 'group', 'aria-label': label } : {};
   return (
-    <label className={cx('block', className)}>
+    <Tag className={cx('block', className)} {...extra}>
       {label && <span className="label">{label}</span>}
       {children}
       {error ? <span className="mt-1.5 block text-[13px] text-brick">{error}</span> : hint && <span className="mt-1.5 block text-[13px] text-muted">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 
@@ -91,17 +94,26 @@ export function ErrorBox({ error, onRetry }) {
 }
 
 // Side sheet on desktop, bottom sheet on phones.
-export function Sheet({ open, onClose, title, children, footer, wide }) {
-  const ref = useRef(null);
+// Runs Escape-to-close and page-scroll locking only when the dialog opens,
+// so re-renders of the parent never steal focus from what the user is typing.
+function useDialog(open, onClose, ref, focusFirst) {
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    if (!open) return undefined;
+    const before = document.activeElement;
+    const onKey = (e) => e.key === 'Escape' && close.current();
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    ref.current?.querySelector('input,select,textarea,button')?.focus();
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [open, onClose]);
+    if (focusFirst) (ref.current?.querySelector('[data-autofocus],input,select,textarea') || ref.current?.querySelector('button'))?.focus();
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; before?.focus?.(); };
+  }, [open, ref, focusFirst]);
+}
+
+export function Sheet({ open, onClose, title, children, footer, wide }) {
+  const ref = useRef(null);
+  useDialog(open, onClose, ref, true);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch" role="dialog" aria-modal="true" aria-label={title}>
@@ -119,17 +131,13 @@ export function Sheet({ open, onClose, title, children, footer, wide }) {
 }
 
 export function Modal({ open, onClose, title, children, footer }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const ref = useRef(null);
+  useDialog(open, onClose, ref, true);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
-      <div className="card relative w-full max-w-md shadow-2xl">
+      <div ref={ref} className="card relative w-full max-w-md shadow-2xl">
         <div className="flex items-center justify-between px-5 pt-4">
           <h2 className="text-[20px] font-bold">{title}</h2>
           <button className="grid h-9 w-9 place-items-center rounded-lg text-ink-2 hover:bg-mist" onClick={onClose} aria-label="Close"><X size={20} /></button>

@@ -7,21 +7,36 @@ import Logo from '../components/Logo';
 
 const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO !== 'false';
 
+// value is always 6 characters; an empty slot is a space
 function CodeBoxes({ value, onChange }) {
   const refs = useRef([]);
-  const digits = value.padEnd(6, ' ').slice(0, 6).split('');
-  const set = (i, d) => {
+  const digits = value.split('');
+  const set = (i, d) => { const next = digits.slice(); next[i] = d; onChange(next.join('')); };
+  const fill = (text, from) => {
+    const t = text.replace(/\D/g, '').slice(0, 6 - from);
+    if (!t) return;
     const next = digits.slice();
-    next[i] = d;
-    onChange(next.join('').replace(/\s+$/, '').replace(/\s/g, ''));
+    t.split('').forEach((d, k) => { next[from + k] = d; });
+    onChange(next.join(''));
+    refs.current[Math.min(5, from + t.length)]?.focus();
   };
   return (
-    <div className="flex gap-2" onPaste={(e) => { const t = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6); if (t) { e.preventDefault(); onChange(t); refs.current[Math.min(5, t.length)]?.focus(); } }}>
+    <div className="flex gap-2">
       {digits.map((d, i) => (
-        <input key={i} ref={(el) => (refs.current[i] = el)} inputMode="numeric" maxLength={1} aria-label={`Digit ${i + 1}`}
-          className="field num h-14 w-full text-center font-display text-[22px] font-bold" value={d.trim()}
-          onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(-1); set(i, v || ' '); if (v) refs.current[i + 1]?.focus(); }}
-          onKeyDown={(e) => { if (e.key === 'Backspace' && !d.trim()) refs.current[i - 1]?.focus(); }} />
+        <input key={i} ref={(el) => (refs.current[i] = el)} inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'} aria-label={`Digit ${i + 1}`}
+          className="field num h-14 w-full px-0 text-center font-display text-[22px] font-bold" value={d.trim()}
+          onPaste={(e) => { e.preventDefault(); fill(e.clipboardData.getData('text'), i); }}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, '');
+            if (v.length > 1) return fill(v, i); // autofill or fast typing
+            set(i, v || ' ');
+            if (v) refs.current[i + 1]?.focus();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace' && !d.trim() && i > 0) { e.preventDefault(); set(i - 1, ' '); refs.current[i - 1]?.focus(); }
+            if (e.key === 'ArrowLeft') refs.current[i - 1]?.focus();
+            if (e.key === 'ArrowRight') refs.current[i + 1]?.focus();
+          }} />
       ))}
     </div>
   );
@@ -53,7 +68,7 @@ export default function Login() {
   const [mode, setMode] = useState('admin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState('      ');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -63,7 +78,7 @@ export default function Login() {
     e.preventDefault();
     setError('');
     if (mode === 'admin' && (!email || !password)) return setError('Enter your email and password');
-    if (mode === 'tenant' && code.length !== 6) return setError('Enter all 6 digits of your login code');
+    if (mode === 'tenant' && !/^\d{6}$/.test(code)) return setError('Enter all 6 digits of your login code');
     setBusy(true);
     try {
       await signIn(mode === 'admin' ? '/auth/login' : '/auth/tenant-login', mode === 'admin' ? { email, password } : { code });
@@ -104,7 +119,7 @@ export default function Login() {
               <Field label="Email"><input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></Field>
               <Field label="Password"><input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
             </>) : (
-              <Field label="Login code" hint="Your property manager gives you this 6-digit code.">
+              <Field label="Login code" group hint="Your property manager gives you this 6-digit code.">
                 <CodeBoxes value={code} onChange={setCode} />
               </Field>
             )}

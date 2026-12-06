@@ -11,7 +11,10 @@ export default function CodeShare({ tenant, onChanged }) {
   const site = window.location.origin;
   const message = `Hello ${tenant.name}, your HRMS login code is ${code}. Log in at ${site}/login and choose "Tenant".`;
   const phone = (tenant.phone || '').replace(/[^\d+]/g, '');
-  const wa = `https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`;
+  // wa.me needs the full number with country code: 01711… becomes 8801711…
+  let waNumber = phone.replace('+', '');
+  if (/^0\d{10}$/.test(waNumber)) waNumber = `88${waNumber}`;
+  const wa = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
   const sms = `sms:${phone}?&body=${encodeURIComponent(message)}`;
 
   const copy = async () => {

@@ -28,7 +28,7 @@ function NewRequest({ onClose, onSaved }) {
       <div className="space-y-4">
         <Field label="What needs fixing?"><input className="field" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Leaking kitchen tap" /></Field>
         <Field label="Details" hint="Where is it, and when did it start?"><textarea className="field" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-        <Field label="How urgent?">
+        <Field label="How urgent?" group>
           <div className="grid grid-cols-3 gap-2">
             {[['low', 'Can wait'], ['normal', 'Soon'], ['urgent', 'Urgent']].map(([k, l]) => (
               <button key={k} type="button" onClick={() => setF({ ...f, priority: k })} aria-pressed={f.priority === k}

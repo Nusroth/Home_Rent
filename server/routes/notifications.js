@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { q, one } from '../db.js';
-import { wrap, httpError, requireAuth, requireAdmin, need } from '../lib.js';
+import { wrap, httpError, requireAuth, requireAdmin, need, idParam } from '../lib.js';
 
 const r = Router();
+r.param('id', idParam);
 const TYPES = ['notice', 'bill', 'maintenance', 'custom'];
 
 r.get('/notifications', requireAuth, wrap(async (req, res) => {
@@ -13,7 +14,9 @@ r.get('/notifications', requireAuth, wrap(async (req, res) => {
   }
   res.json(await q(`SELECT n.*, (r.user_id IS NOT NULL) AS read FROM notifications n
     LEFT JOIN notification_reads r ON r.notification_id=n.id AND r.user_id=$1
-    WHERE (n.flat_id IS NULL OR n.flat_id=$2) AND n.created_at >= (SELECT created_at FROM users WHERE id=$1) - interval '60 days'
+    CROSS JOIN (SELECT created_at FROM users WHERE id=$1) me
+    WHERE (n.flat_id IS NULL AND n.created_at >= me.created_at - interval '60 days')
+       OR (n.flat_id = $2 AND n.created_at >= me.created_at)
     ORDER BY n.created_at DESC LIMIT 100`, [req.user.id, req.user.flat_id]));
 }));
 
@@ -32,7 +35,7 @@ r.post('/notifications', requireAuth, requireAdmin, wrap(async (req, res) => {
 }));
 
 r.post('/notifications/read', requireAuth, wrap(async (req, res) => {
-  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(Number).filter(Boolean).slice(0, 200) : [];
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 1e9).slice(0, 200) : [];
   for (const id of ids) {
     await q(`INSERT INTO notification_reads (notification_id,user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [id, req.user.id]);
   }

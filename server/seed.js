@@ -92,9 +92,10 @@ export async function seed(q) {
       );
       if (status === 'paid') {
         const method = ['online', 'bkash', 'cash', 'bank'][i % 4];
+        receipt++;
         await q(
-          `INSERT INTO payments (receipt_no,bill_id,tenant_id,amount,method,reference,received_by,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-          [`HR-${receipt++}`, b.id, f.tenant_id, total, method, method === 'cash' ? null : `TXN${700000 + receipt}`, admin.id, paidAt.toISOString()],
+          `INSERT INTO payments (receipt_no,bill_id,tenant_id,amount,method,reference,received_by,created_at) VALUES ('HR-' || nextval('receipt_seq'),$1,$2,$3,$4,$5,$6,$7)`,
+          [b.id, f.tenant_id, total, method, method === 'cash' ? null : `TXN${700000 + receipt}`, admin.id, paidAt.toISOString()],
         );
       }
     }

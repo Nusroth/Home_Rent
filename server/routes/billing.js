@@ -1,22 +1,21 @@
 import { Router } from 'express';
 import { q, one } from '../db.js';
 import { billItems } from '../seed.js';
-import { wrap, httpError, requireAuth, requireAdmin, requireTenant, logActivity, monthKey } from '../lib.js';
+import { wrap, httpError, requireAuth, requireAdmin, requireTenant, logActivity, monthKey, idParam } from '../lib.js';
 
 const r = Router();
+r.param('id', idParam);
 const validMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m || '');
 
-async function nextReceipt() {
-  const row = await one(`SELECT receipt_no FROM payments ORDER BY id DESC LIMIT 1`);
-  const n = row ? parseInt(row.receipt_no.split('-')[1], 10) + 1 : 1000;
-  return `HR-${n}`;
-}
-
+// Marks the bill paid and creates the payment in one statement, so two clicks
+// at the same moment can never pay a bill twice or share a receipt number.
 async function recordPayment(bill, { method, reference, receivedBy }) {
-  const receipt_no = await nextReceipt();
-  const [p] = await q(`INSERT INTO payments (receipt_no,bill_id,tenant_id,amount,method,reference,received_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-    [receipt_no, bill.id, bill.tenant_id, bill.total, method, reference || null, receivedBy || null]);
-  await q(`UPDATE bills SET status='paid', paid_at=now() WHERE id=$1`, [bill.id]);
+  const [p] = await q(`
+    WITH b AS (UPDATE bills SET status='paid', paid_at=now() WHERE id=$1 AND status<>'paid' RETURNING id, tenant_id, total)
+    INSERT INTO payments (receipt_no,bill_id,tenant_id,amount,method,reference,received_by)
+    SELECT 'HR-' || nextval('receipt_seq'), id, tenant_id, total, $2, $3, $4 FROM b
+    RETURNING *`, [bill.id, method, reference ? String(reference).slice(0, 60) : null, receivedBy || null]);
+  if (!p) throw httpError(400, 'This bill is already paid');
   return p;
 }
 
@@ -93,7 +92,8 @@ r.post('/my/bills/:id/pay', requireAuth, requireTenant, wrap(async (req, res) =>
   if (!bill) throw httpError(404, 'Bill not found');
   if (bill.status === 'paid') throw httpError(400, 'This bill is already paid');
   if (req.body.method === 'cash') {
-    await q(`UPDATE bills SET status='cash_requested' WHERE id=$1`, [bill.id]);
+    const rows = await q(`UPDATE bills SET status='cash_requested' WHERE id=$1 AND status='unpaid' RETURNING id`, [bill.id]);
+    if (!rows.length) throw httpError(400, 'You already asked to pay this bill in cash');
     await logActivity('payment', `${req.user.name} asked to pay ৳${bill.total.toLocaleString('en-IN')} in cash`);
     return res.json({ status: 'cash_requested' });
   }

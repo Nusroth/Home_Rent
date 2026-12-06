@@ -154,7 +154,8 @@ export default function Flats() {
   const selId = Number(params.get('flat')) || null;
   const selected = useMemo(() => data?.find((f) => f.id === selId) || null, [data, selId]);
   const select = (f) => setParams(f ? { flat: String(f.id) } : {});
-  useEffect(() => { if (selId && data && !selected) setParams({}); }, [selId, data, selected, setParams]);
+  // drop a selection that points to a flat that no longer exists (wait for reloads to finish first)
+  useEffect(() => { if (selId && data && !loading && !selected) setParams({}); }, [selId, data, loading, selected, setParams]);
 
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;

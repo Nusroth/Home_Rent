@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { q, one } from '../db.js';
-import { wrap, httpError, requireAuth, requireTenant, need } from '../lib.js';
+import { wrap, httpError, requireAuth, requireTenant, need, idParam } from '../lib.js';
 
 const r = Router();
+r.param('id', idParam);
 const MAX = 2 * 1024 * 1024; // 2 MB per file keeps requests under Vercel's body limit
 const ALLOWED = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 
