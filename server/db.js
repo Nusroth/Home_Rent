@@ -11,11 +11,19 @@ async function connect() {
   if (process.env.DATABASE_URL) {
     const { default: pg } = await import('pg');
     pg.types.setTypeParser(1082, (v) => v); // keep DATE columns as 'YYYY-MM-DD' strings
+    // Remove sslmode/channel_binding from the URL and set SSL here instead:
+    // newer pg versions warn about sslmode=require, and certificates should be verified.
+    const url = new URL(process.env.DATABASE_URL);
+    const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+    url.searchParams.delete('sslmode');
+    url.searchParams.delete('channel_binding');
     const pool = new pg.Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false },
+      connectionString: url.toString(),
+      ssl: local ? false : { rejectUnauthorized: true },
       max: 3,
+      idleTimeoutMillis: 10_000,
     });
+    pool.on('error', (e) => console.error('Idle database connection closed:', e.message));
     return { query: (text, params) => pool.query(text, params), exec: (text) => pool.query(text) };
   }
   if (process.env.VERCEL) {
