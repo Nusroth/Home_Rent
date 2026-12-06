@@ -3,7 +3,7 @@ import { q } from './db.js';
 
 const SECRET = () => {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
-  if (process.env.VERCEL) throw httpError(500, 'JWT_SECRET is not set');
+  if (process.env.VERCEL) throw Object.assign(new Error('JWT_SECRET is not set'), { setup: true });
   return 'dev-only-secret-change-me';
 };
 

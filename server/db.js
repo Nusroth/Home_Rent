@@ -19,7 +19,7 @@ async function connect() {
     return { query: (text, params) => pool.query(text, params), exec: (text) => pool.query(text) };
   }
   if (process.env.VERCEL) {
-    throw new Error('DATABASE_URL is not set. Add a Postgres database in Vercel (Storage tab) and redeploy.');
+    throw Object.assign(new Error('DATABASE_URL is not set. Add a Postgres database in Vercel (Storage tab) and redeploy.'), { setup: true });
   }
   const { PGlite } = await import('@electric-sql/pglite');
   const { mkdirSync } = await import('node:fs');

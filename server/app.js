@@ -51,6 +51,12 @@ app.use((err, req, res, next) => {
   let status = err.status || err.statusCode || 500;
   if (err.type === 'entity.parse.failed') { status = 400; err.message = 'The request body is not valid JSON'; }
   if (err.type === 'entity.too.large') { status = 413; err.message = 'The upload is too large. Files must be 2 MB or smaller.'; }
+  // a missing setting on the server: say exactly what to fix instead of a generic error
+  if (err.setup) return res.status(503).json({ error: `The server is not set up yet. ${err.message.replace(/\.?$/, '.')} Open /api/health for details.` });
+  if (/connect|ECONNREFUSED|ENOTFOUND|password authentication/i.test(err.message || '') && status >= 500) {
+    console.error(err);
+    return res.status(503).json({ error: 'The server cannot reach the database. Check DATABASE_URL in Vercel, then open /api/health.' });
+  }
   if (status >= 500) console.error(err);
   res.status(status).json({ error: status >= 500 ? 'Something went wrong on the server. Try again.' : err.message });
 });
